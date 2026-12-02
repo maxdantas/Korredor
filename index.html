@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Korredor - Lista &amp; Calculadora de Compras</title>
+  <meta name="description" content="Lista de compras mobile-first com calculadora em tempo real, corredores, histórico de preços, leitura rápida e lista compartilhada." />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            emerald: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 700: '#047857', 900: '#064e3b' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    [hidden] { display: none !important; }
+    .spark { width: 100%; height: 38px; }
+    .spark path { fill: none; stroke: #10b981; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .spark circle { fill: #10b981; }
+  </style>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col pb-44 transition-colors duration-200">
+
+  <!-- HEADER FIXO -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/20 shrink-0">
+          <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <button id="list-name" type="button" title="Renomear lista" class="font-bold text-lg leading-tight tracking-tight truncate hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Korredor</button>
+            <button id="sync-chip" type="button" hidden class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+              <span class="dot w-2 h-2 rounded-full bg-slate-400"></span>
+              <span class="label">Offline</span>
+            </button>
+          </div>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Lista &amp; Soma Rápida</p>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas do Topo -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-label-mode" type="button" title="Leitura Rápida de Etiqueta" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors active:scale-95">
+          <i data-lucide="scan-barcode" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+          <span class="hidden sm:inline">Etiqueta</span>
+        </button>
+
+        <button id="btn-history" type="button" title="Histórico de Preços" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors active:scale-95">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btn-paste" type="button" title="Colar lista do WhatsApp" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-400 font-semibold text-xs transition-colors active:scale-95">
+          <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Colar WhatsApp</span>
+          <span class="sm:hidden">Colar</span>
+        </button>
+
+        <button id="btn-menu" type="button" title="Opções e Exportar" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors active:scale-95">
+          <i data-lucide="more-vertical" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER DE EXEMPLO -->
+  <div id="sample-banner" class="hidden bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200/80 dark:border-amber-800/60 px-4 py-2.5">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+        <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
+        <span>Lista de exemplo carregada para você testar.</span>
+      </div>
+      <button id="btn-clear-sample" type="button" class="shrink-0 text-xs font-bold text-amber-900 dark:text-amber-100 bg-amber-200/70 dark:bg-amber-800/70 hover:bg-amber-300 px-2.5 py-1 rounded-lg transition-colors">
+        Limpar exemplos
+      </button>
+    </div>
+  </div>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 space-y-4">
+
+    <!-- FORMULÁRIO DE ADIÇÃO RÁPIDA + AUTOCOMPLETE -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+      <form id="add-form" autocomplete="off" class="space-y-3">
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="item-name"
+              placeholder="Ex: Leite Integral, 2x Arroz 5kg..."
+              required
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="suggest-list"
+              class="w-full pl-3.5 pr-3 py-2.5 bg-slate-100 dark:bg-slate-800 border border-transparent focus:bg-white dark:focus:bg-slate-950 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl text-sm font-medium outline-none transition-all"
+            />
+            <ul id="suggest-list" role="listbox" hidden class="absolute left-0 right-0 top-[calc(100%+6px)] z-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 max-h-60 overflow-y-auto space-y-0.5"></ul>
+          </div>
+          <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold rounded-xl text-sm flex items-center gap-1.5 shadow-sm shadow-emerald-600/20 transition-all active:scale-95 shrink-0">
+            <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+            <span>Add</span>
+          </button>
+        </div>
+
+        <!-- Linha 2: Categoria, Quantidade e Preço Opcional -->
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-6 sm:col-span-5">
+            <select id="item-category" class="w-full h-10 px-2.5 bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"></select>
+          </div>
+
+          <div class="col-span-6 sm:col-span-4 flex items-center justify-between bg-slate-100 dark:bg-slate-800 rounded-xl px-1.5 h-10">
+            <button type="button" id="form-qty-dec" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-xs active:scale-90 font-bold">-</button>
+            <div class="flex items-center gap-1">
+              <input type="number" id="item-qty" value="1" min="1" max="999" class="w-9 text-center bg-transparent text-sm font-bold outline-none" />
+              <span class="text-[11px] text-slate-500 font-medium">un</span>
+            </div>
+            <button type="button" id="form-qty-inc" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-xs active:scale-90 font-bold">+</button>
+          </div>
+
+          <div class="col-span-12 sm:col-span-3 relative">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">R$</span>
+            <input
+              type="text"
+              id="item-price"
+              inputmode="decimal"
+              placeholder="0,00 (opc)"
+              class="w-full h-10 pl-8 pr-2.5 bg-slate-100 dark:bg-slate-800 border border-transparent focus:bg-white dark:focus:bg-slate-950 focus:border-emerald-500 rounded-xl text-xs font-semibold text-right outline-none transition-all"
+            />
+          </div>
+        </div>
+      </form>
+
+      <!-- Chips de produtos frequentes -->
+      <div id="freq-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar empty:hidden pt-0.5"></div>
+    </section>
+
+    <!-- FILTROS DE VISUALIZAÇÃO E CATEGORIAS -->
+    <section class="space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex p-1 bg-slate-200/70 dark:bg-slate-800/80 rounded-xl">
+          <button type="button" data-status="all" id="tab-all" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs">
+            Todos (<span id="count-all">0</span>)
+          </button>
+          <button type="button" data-status="pending" id="tab-pending" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 transition-all">
+            Falta Pegar (<span id="count-pending">0</span>)
+          </button>
+          <button type="button" data-status="cart" id="tab-cart" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 transition-all">
+            No Carrinho (<span id="count-cart">0</span>)
+          </button>
+        </div>
+
+        <button id="btn-budget" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors">
+          <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span id="budget-pill-text">Definir Meta</span>
+        </button>
+      </div>
+
+      <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
+
+    <!-- LISTA DE COMPRAS AGRUPADA POR CATEGORIA -->
+    <section id="shopping-list-container" class="space-y-4" aria-live="polite"></section>
+  </main>
+
+  <!-- PAINEL INFERIOR FIXO (CALCULADORA EM TEMPO REAL) -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)] px-4 py-3">
+    <div class="max-w-2xl mx-auto space-y-2">
+      <!-- Barra de Progresso da Meta -->
+      <div id="budget-bar-wrapper" class="hidden space-y-1">
+        <div class="flex justify-between items-center text-[11px] font-semibold">
+          <span id="budget-status-label" class="text-slate-600 dark:text-slate-400">Meta: R$ 0,00</span>
+          <span id="budget-remaining-label" class="text-emerald-600 dark:text-emerald-400">Restam R$ 0,00</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="budget-progress-bar" class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">No Carrinho</span>
+            <span id="footer-progress-badge" class="text-[11px] font-bold px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 rounded-md">0/0</span>
+          </div>
+          <div id="total-in-cart" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight leading-none mt-1">
+            R$ 0,00
+          </div>
+        </div>
+
+        <div class="text-right bg-slate-100/80 dark:bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-200/50 dark:border-slate-700/50">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Previsão Lista Toda</div>
+          <div id="total-estimated" class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-200 leading-tight mt-0.5">
+            R$ 0,00
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: IMPORTAR DO WHATSAPP -->
+  <div id="whatsapp-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <i data-lucide="message-square-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-base">Colar Lista do WhatsApp</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Um item por linha. Categorizamos por contexto!</p>
+          </div>
+        </div>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <textarea id="whatsapp-textarea" rows="6" placeholder="Cole aqui sua lista do WhatsApp, ex:&#10;2x Leite Integral&#10;Pão francês x10&#10;Creme de leite&#10;Café R$ 18,90&#10;Cotonete" class="w-full p-3.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 rounded-2xl text-sm outline-none resize-none"></textarea>
+
+      <div id="whatsapp-preview-box" class="hidden max-h-36 overflow-y-auto bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Prévia da Categorização</span>
+          <span id="whatsapp-preview-count" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">0 itens</span>
+        </div>
+        <div id="whatsapp-preview-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button type="button" id="paste-from-clipboard" class="px-3.5 py-3 rounded-xl font-semibold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Colar</button>
+        <button type="button" data-close class="flex-1 py-3 rounded-xl font-semibold text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancelar</button>
+        <button type="button" id="paste-confirm" class="flex-1 py-3 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 disabled:opacity-50" disabled>Importar Itens</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TROCAR CATEGORIA (COM APRENDIZADO) -->
+  <div id="category-picker-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base">Mover para Corredor</h2>
+          <p id="category-picker-item-name" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[260px]">Item</p>
+        </div>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">A escolha é lembrada automaticamente no seu dicionário local.</p>
+      <div id="category-picker-grid" class="grid grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: LEITURA RÁPIDA DE ETIQUETA -->
+  <div id="label-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <form id="label-form" autocomplete="off" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan-barcode" class="w-5 h-5 text-emerald-600"></i>
+          <h2 class="font-bold text-base">Leitura Rápida de Etiqueta</h2>
+        </div>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="label-content" class="space-y-4"></div>
+    </form>
+  </div>
+
+  <!-- MODAL: HISTÓRICO DE PREÇOS -->
+  <div id="history-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="trending-up" class="w-5 h-5 text-emerald-600"></i>
+          <h2 class="font-bold text-base">Histórico de Preços</h2>
+        </div>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <input id="history-search" type="search" placeholder="Buscar produto no histórico..." class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500 shrink-0" />
+      <div id="history-content" class="space-y-2.5 overflow-y-auto flex-1 pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: DEFINIR META DE GASTO -->
+  <div id="budget-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base">Meta de Gasto (Orçamento)</h2>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Defina um teto máximo para suas compras. Avisaremos quando estiver chegando perto.</p>
+      <div class="relative">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold text-slate-400">R$</span>
+        <input type="text" id="budget-input" inputmode="decimal" placeholder="0,00" class="w-full pl-11 pr-4 py-3.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xl font-extrabold text-right outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex gap-2">
+        <button type="button" id="budget-clear" class="px-4 py-3 rounded-xl font-semibold text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Remover Meta</button>
+        <button type="button" id="budget-save" class="flex-1 py-3 rounded-xl font-bold text-sm bg-emerald-600 text-white">Salvar Meta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MENU DE OPÇÕES -->
+  <div id="menu-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-2.5 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-1">
+        <h2 class="font-bold text-base">Opções da Lista</h2>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <button type="button" id="btn-finish" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm text-left transition-colors disabled:opacity-50">
+        <i data-lucide="check-check" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div>Finalizar Compra &amp; Salvar Preços</div>
+          <div class="text-[11px] font-normal opacity-90">Registra preços no histórico e remove itens do carrinho</div>
+        </div>
+      </button>
+
+      <button type="button" id="btn-share" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="share-2" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div>Copiar Resumo para WhatsApp</div>
+          <div class="text-[11px] font-normal opacity-80">Envia a lista com quantidades, valores e total</div>
+        </div>
+      </button>
+
+      <button type="button" id="btn-share-link" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/50 text-sky-800 dark:text-sky-300 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="link" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div>Compartilhar Lista via Link</div>
+          <div class="text-[11px] font-normal opacity-80">Link comprimido para abrir do PC no celular sem servidor</div>
+        </div>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="btn-export" class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-xs transition-colors">
+          <i data-lucide="download" class="w-4 h-4"></i> Exportar JSON
+        </button>
+        <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-xs cursor-pointer transition-colors">
+          <i data-lucide="upload" class="w-4 h-4"></i> Importar JSON
+          <input id="input-import" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+
+      <button type="button" id="btn-open-sync" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="users" class="w-5 h-5 shrink-0 text-emerald-600"></i>
+        <div>
+          <div>Lista Compartilhada (Tempo Real)</div>
+          <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Sincronização opcional via Supabase entre duas pessoas</div>
+        </div>
+      </button>
+
+      <button type="button" id="btn-open-dict" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="brain" class="w-5 h-5 shrink-0 text-purple-600"></i>
+        <div>
+          <div>Dicionário Aprendido</div>
+          <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Gerenciar corredores salvos manualmente</div>
+        </div>
+      </button>
+
+      <button type="button" id="btn-theme" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="moon" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div id="theme-label">Alternar Tema Escuro</div>
+          <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Melhor conforto visual no mercado</div>
+        </div>
+      </button>
+
+      <button type="button" id="btn-install" hidden class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="smartphone" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div>Instalar Aplicativo (PWA)</div>
+          <div class="text-[11px] font-normal opacity-80">Adicionar à tela inicial para usar offline</div>
+        </div>
+      </button>
+
+      <hr class="border-slate-200 dark:border-slate-800" />
+
+      <button type="button" id="btn-reset-trip" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="rotate-ccw" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div>Nova Compra (Desmarcar Tudo)</div>
+          <div class="text-[11px] font-normal opacity-80">Mantém seus itens favoritos, tira do carrinho e zera preços</div>
+        </div>
+      </button>
+
+      <button type="button" id="btn-clear" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 font-semibold text-sm text-left transition-colors">
+        <i data-lucide="trash-2" class="w-5 h-5 shrink-0"></i>
+        <div>
+          <div>Apagar Toda a Lista</div>
+          <div class="text-[11px] font-normal opacity-80">Remove todos os itens cadastrados</div>
+        </div>
+      </button>
+
+      <p id="app-version" class="text-center text-[11px] text-slate-400 pt-1"></p>
+    </div>
+  </div>
+
+  <!-- MODAL: SINCRONIZAÇÃO SUPABASE -->
+  <div id="sync-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base">Lista Compartilhada (Supabase)</h2>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Opcional: duas pessoas no mercado editando a mesma lista em tempo real. Veja <code>supabase/schema.sql</code>.</p>
+      <label class="block text-xs font-semibold text-slate-500 space-y-1">
+        <span>URL do projeto</span>
+        <input id="sync-url" type="url" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 outline-none" />
+      </label>
+      <label class="block text-xs font-semibold text-slate-500 space-y-1">
+        <span>Chave anônima (anon key)</span>
+        <input id="sync-key" type="password" autocomplete="off" class="w-full px-3 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 outline-none" />
+      </label>
+      <label class="block text-xs font-semibold text-slate-500 space-y-1">
+        <span>Código da lista</span>
+        <span class="flex gap-2">
+          <input id="sync-code" type="text" autocapitalize="characters" placeholder="Gere ou cole o código" class="flex-1 px-3 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 outline-none" />
+          <button id="sync-generate" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Gerar</button>
+        </span>
+      </label>
+      <div class="flex gap-2 pt-1">
+        <button id="sync-connect" type="button" class="flex-1 py-3 rounded-xl font-bold text-sm bg-emerald-600 text-white">Conectar</button>
+        <button id="sync-share" type="button" class="px-4 py-3 rounded-xl font-semibold text-xs bg-slate-100 dark:bg-slate-800">Enviar código</button>
+      </div>
+      <p id="sync-status-text" class="text-xs text-slate-500"></p>
+    </div>
+  </div>
+
+  <!-- MODAL: DICIONÁRIO APRENDIDO -->
+  <div id="dict-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base">Dicionário Aprendido</h2>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Itens que você reclassificou manualmente.</p>
+      <ul id="dict-list" class="space-y-1.5 overflow-y-auto flex-1"></ul>
+      <button id="btn-recategorize" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Reaplicar categorias à lista</button>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTAR LISTA VIA LINK -->
+  <div id="import-link-modal" data-modal class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base">Lista Recebida por Link</h2>
+        <button type="button" data-close class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="import-link-summary" class="text-sm font-semibold"></p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Você já tem itens na sua lista atual. Como deseja continuar?</p>
+      <div class="flex gap-2">
+        <button id="import-link-merge" type="button" class="flex-1 py-3 rounded-xl font-semibold text-xs bg-slate-100 dark:bg-slate-800">Mesclar com atual</button>
+        <button id="import-link-replace" type="button" class="flex-1 py-3 rounded-xl font-bold text-xs bg-emerald-600 text-white">Substituir atual</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-200 transform -translate-y-2">
+    <div id="toast-content" class="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 rounded-full shadow-lg text-xs font-bold flex items-center gap-2.5">
+      <span id="toast-message">Ação realizada!</span>
+      <button id="toast-action" type="button" hidden class="text-emerald-400 dark:text-emerald-600 font-extrabold underline"></button>
+    </div>
+  </div>
+</body>
+</html>

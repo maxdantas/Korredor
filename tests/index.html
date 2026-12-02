@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Testes — Korredor</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    .ok { color: #16a34a; } .fail { color: #dc2626; }
+    pre { background: #f4f4f5; padding: 12px; border-radius: 8px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>Testes unitários — Korredor</h1>
+  <div id="status">Executando…</div>
+  <pre id="details"></pre>
+  <script type="module">
+    import { runAll } from './core.test.js';
+    const res = await runAll();
+    const status = document.getElementById('status');
+    const details = document.getElementById('details');
+    status.className = res.failed ? 'fail' : 'ok';
+    status.textContent = `${res.passed}/${res.total} passaram (${res.failed} falharam)`;
+    status.dataset.result = res.failed ? 'FAIL' : 'PASS';
+    details.textContent = res.failed
+      ? res.failures.map((f) => `✗ ${f.name}\n  ${f.error}`).join('\n\n')
+      : 'Todos os testes passaram.';
+  </script>
+</body>
+</html>

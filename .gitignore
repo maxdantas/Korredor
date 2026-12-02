@@ -1,0 +1,18 @@
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Temporários / logs / testes locais
+.chrome-test/
+.chrome-diag/
+.chrome-tmp/
+*.log
+
+# Ambiente e dependências opcionais
+.env
+.env.*
+node_modules/
